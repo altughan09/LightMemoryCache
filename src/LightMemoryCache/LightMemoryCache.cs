@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading;
 using LightMemoryCache.Configuration;
 using LightMemoryCache.Contracts;
@@ -31,13 +32,17 @@ public class LightMemoryCache : ILightMemoryCache, IDisposable
 
     public bool TryGetValue<TValue>(string key, out TValue? value)
     {
-        if (_cache.TryGetValue(key, out var cacheItem) && DateTime.UtcNow < cacheItem.Expiration)
+        if (_cache.TryGetValue(key, out var cacheItem))
         {
-            value = (TValue)cacheItem.Value;
-            return true;
+            if (DateTime.UtcNow < cacheItem.Expiration)
+            {
+                value = (TValue)cacheItem.Value;
+                return true;
+            }
+
+            _cache.TryRemove(new KeyValuePair<string, CacheItem>(key, cacheItem));
         }
 
-        InvalidateByKey(key);
         value = default;
         return false;
     }
@@ -55,11 +60,11 @@ public class LightMemoryCache : ILightMemoryCache, IDisposable
     private void CleanupExpiredItems(object? state)
     {
         var now = DateTime.UtcNow;
-        foreach (var key in _cache.Keys)
+        foreach (var item in _cache)
         {
-            if (_cache.TryGetValue(key, out var cacheItem) && now >= cacheItem.Expiration)
+            if (now >= item.Value.Expiration)
             {
-                _cache.TryRemove(key, out _);
+                _cache.TryRemove(item);
             }
         }
     }
