@@ -10,11 +10,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v1
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
       - name: Install dependencies
         run: dotnet restore
       - name: Build
@@ -29,4 +33,4 @@ jobs:
         uses: coverallsapp/github-action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path-to-lcov: ${{ github.workspace }}/tests/LightMemoryCache.Tests/coverage-results/coverage.cobertura.xml
+          file: ${{ github.workspace }}/tests/LightMemoryCache.Tests/coverage-results/coverage.net11.0.cobertura.xml
